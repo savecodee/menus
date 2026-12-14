@@ -71,9 +71,11 @@ section{padding-top:14px}
 .cart{
   position:fixed;left:10px;right:10px;bottom:10px;z-index:45;max-width:500px;margin:0 auto;
   background:rgba(11,45,35,.92);border:1px solid var(--stroke);backdrop-filter:blur(16px);
-  border-radius:20px;padding:11px 13px;display:none;align-items:center;gap:11px;box-shadow:0 16px 40px rgba(0,0,0,.5)
+  border-radius:20px;padding:11px 13px;display:flex;align-items:center;gap:11px;box-shadow:0 16px 40px rgba(0,0,0,.5);
+  opacity:0;transform:translate3d(0,130%,0);pointer-events:none;
+  transition:transform .45s cubic-bezier(.2,.9,.2,1),opacity .3s ease
 }
-.cart.show{display:flex}
+.cart.show{opacity:1;transform:none;pointer-events:auto}
 .cart .ico{width:40px;height:40px;border-radius:13px;background:var(--lime);color:#08251b;display:grid;place-items:center;font-size:19px}
 .cart .t{flex:1;min-width:0}
 .cart b{font-family:var(--display);font-size:13.5px;display:block}
@@ -85,7 +87,7 @@ section{padding-top:14px}
 .sheet{
   position:fixed;left:0;right:0;bottom:0;z-index:60;max-width:520px;margin:0 auto;
   background:linear-gradient(180deg,#0f3227,#0a261e);border:1px solid var(--stroke);border-bottom:0;
-  border-radius:26px 26px 0 0;transform:translateY(103%);transition:transform .3s cubic-bezier(.2,.8,.2,1);
+  border-radius:26px 26px 0 0;transform:translateY(103%);transition:transform .45s cubic-bezier(.16,1.05,.3,1);
   max-height:93vh;display:flex;flex-direction:column
 }
 .sheet.show{transform:translateY(0)}
@@ -121,9 +123,36 @@ section{padding-top:14px}
 .empty{text-align:center;color:var(--muted);font-size:13px;padding:24px 0}
 .toast{position:fixed;bottom:92px;left:50%;transform:translate(-50%,18px);background:var(--lime);color:#08251b;padding:9px 16px;border-radius:99px;font-size:12.5px;font-weight:700;opacity:0;transition:.2s;z-index:80;pointer-events:none;white-space:nowrap}
 .toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ---- motion ---- */
+.rv{opacity:0;transform:translate3d(0,20px,0);transition:opacity .5s cubic-bezier(.2,.8,.2,1),transform .6s cubic-bezier(.2,.8,.2,1);will-change:opacity,transform}
+.rv.in{opacity:1;transform:none;will-change:auto}
+@keyframes popk{0%{transform:scale(1)}42%{transform:scale(1.17)}100%{transform:scale(1)}}
+.pop{animation:popk .4s cubic-bezier(.2,1.4,.4,1)}
+@keyframes bumpk{0%{transform:scale(1)}38%{transform:scale(1.4)}100%{transform:scale(1)}}
+.bump{animation:bumpk .42s cubic-bezier(.2,1.4,.4,1)}
+.fly1{position:fixed;z-index:99;pointer-events:none;font:800 12px/1 system-ui,sans-serif;padding:4px 9px;border-radius:99px;transform:translate(-50%,-50%);transition:transform .7s cubic-bezier(.2,.8,.2,1),opacity .7s ease;will-change:transform,opacity}
+@media (prefers-reduced-motion: reduce){
+  .rv{opacity:1!important;transform:none!important;transition:none!important}
+  .pop,.bump{animation:none!important}
+}
+
+/* showcase extras */
+.prog{position:fixed;top:0;left:0;right:0;height:3px;transform-origin:0 50%;transform:scaleX(0);z-index:90;
+  background:linear-gradient(90deg,var(--lime),var(--mango));transition:transform .08s linear;pointer-events:none}
+header{will-change:transform}
+.card img{transform:scale(1.06);will-change:transform}
+.card .plus{position:relative;overflow:visible}
+.ripple{position:absolute;left:50%;top:50%;width:8px;height:8px;border-radius:50%;border:2px solid var(--lime);
+  transform:translate(-50%,-50%);animation:rip .62s ease-out forwards;pointer-events:none}
+@keyframes rip{from{width:6px;height:6px;opacity:.95}to{width:104px;height:104px;opacity:0}}
+h1{background-size:220% 100%;animation:shimmer 7s ease-in-out infinite}
+@keyframes shimmer{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+@media (prefers-reduced-motion: reduce){h1{animation:none}.ripple{display:none}}
 </style>
 </head>
 <body>
+<div class="prog" id="prog"></div>
 <div class="wrap">
   <header>
     <div class="brandline"><i></i> عصير طبيعي ١٠٠٪ · معصّر قدامك</div>
@@ -137,7 +166,7 @@ section{padding-top:14px}
 <main class="wrap" id="menu"></main>
 <div class="wrap"><p style="text-align:center;font-size:11px;color:#5f8177;margin:22px 0 10px">منيو تفاعلي ديمو — Codely</p></div>
 
-<div class="cart" id="cart"><div class="ico">🥤</div><div class="t"><b id="cCount">0 صنف</b><small id="cTotal">الإجمالي 0 ج.م</small></div><button class="go" id="openCart">السلة</button></div>
+<div class="cart" id="cart"><div class="ico">🥤</div><div class="t"><b id="cCount">0 صنف</b><small id="cTotal">الإجمالي <b id="shNum">0</b> ج.م</small></div><button class="go" id="openCart">السلة</button></div>
 
 <div class="backdrop" id="backdrop"></div>
 <div class="sheet" id="sheet">
@@ -149,6 +178,46 @@ section{padding-top:14px}
 <div class="toast" id="toast"></div>
 
 <script>
+
+/* ---- motion layer ---- */
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const _io = ('IntersectionObserver' in window) ? new IntersectionObserver(es=>{
+  for (const e of es) if (e.isIntersecting) { e.target.classList.add('in'); _io.unobserve(e.target); }
+}, {rootMargin:'0px 0px -6% 0px', threshold:.05}) : null;
+function rev(nodes, step){
+  [...nodes].forEach((el,i)=>{
+    if(!el || !el.classList || el.dataset.rev) return;
+    el.dataset.rev='1'; el.classList.add('rv');
+    el.style.transitionDelay = (Math.min(i,6)*(step||55))+'ms';
+    _io ? _io.observe(el) : el.classList.add('in');
+  });
+}
+function num(el, to, suffix){
+  if(!el) return;
+  const from = Number(el.dataset.v || 0); el.dataset.v = to;
+  const fmt = v => Math.round(v).toLocaleString('en-US') + (suffix||'');
+  if(RM || from === to){ el.textContent = fmt(to); return; }
+  const t0 = performance.now(), dur = 430;
+  const tick = t => {
+    const k = Math.min(1,(t-t0)/dur), e = 1-Math.pow(1-k,3);
+    el.textContent = fmt(from+(to-from)*e);
+    if(k<1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+function fly(btn, color, label){
+  if(RM || !btn || !btn.getBoundingClientRect) return;
+  const r = btn.getBoundingClientRect();
+  if(!r.width) return;
+  const s = document.createElement('span');
+  s.className='fly1'; s.textContent = label || '+1';
+  s.style.left=(r.left+r.width/2)+'px'; s.style.top=(r.top+r.height/2)+'px';
+  s.style.background = color || '#111'; s.style.color='#fff';
+  document.body.appendChild(s);
+  requestAnimationFrame(()=>{ s.style.transform='translate(-50%,-88px) scale(1.25)'; s.style.opacity='0'; });
+  setTimeout(()=>s.remove(), 800);
+}
+function bump(el){ if(!el || RM) return; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
 const WA='201064177487', SHOP='شَربات';
 const SECTIONS=[
   {id:'fresh',  name:'عصير فريش', note:'من غير مياه ولا سكر'},
@@ -199,9 +268,10 @@ SECTIONS.forEach(s=>{
       '<span class="qbadge" data-badge="'+it.id+'"></span>'+
       '<div class="content"><div class="txt"><h3>'+it.name+'</h3><p>'+it.desc+'</p><span class="price">'+money(it.price)+'</span></div>'+
       '<button class="plus" aria-label="أضف '+it.name+'">+</button></div>';
-    c.querySelector('.plus').onclick=()=>openItem(it.id);
+    c.querySelector('.plus').onclick=(e)=>{ripple(e.currentTarget);openItem(it.id);};
     sec.appendChild(c);
   });
+  rev(sec.querySelectorAll('.card'), 70);
   menuEl.appendChild(sec);
 });
 
@@ -273,7 +343,8 @@ function paint(){
   const n=count();
   document.getElementById('cart').classList.toggle('show',n>0);
   document.getElementById('cCount').textContent=n+' صنف في السلة';
-  document.getElementById('cTotal').textContent='الإجمالي '+money(total());
+  num(document.getElementById('shNum'), total());
+  bump(document.getElementById('cart'));
   document.querySelectorAll('[data-badge]').forEach(b=>{
     const q=cart.filter(l=>l.id===b.dataset.badge).reduce((a,l)=>a+l.qty,0);
     b.textContent=q?'× '+q:''; b.classList.toggle('on',q>0);
@@ -294,6 +365,41 @@ document.getElementById('send').onclick=()=>{
   if(g('tb').trim())msg+='الاستلام / التوصيل: '+g('tb').trim()+'\n';
   window.open('https://wa.me/'+WA+'?text='+encodeURIComponent(msg),'_blank');
 };
+
+function ripple(btn){
+  if(RM || !btn) return;
+  const s = document.createElement('span');
+  s.className='ripple';
+  btn.appendChild(s);
+  setTimeout(()=>s.remove(), 650);
+}
+/* scroll motion: hero parallax, photo drift, progress bar */
+const _hero = document.querySelector('header');
+const _imgs = [...document.querySelectorAll('.card img')];
+let _tick = false;
+function _frame(){
+  const y = window.scrollY || 0;
+  const vh = window.innerHeight || 800;
+  if(_hero && !RM) _hero.style.transform = 'translate3d(0,' + Math.min(y * .16, 120).toFixed(1) + 'px,0)';
+  if(!RM){
+    for(const im of _imgs){
+      const r = im.getBoundingClientRect();
+      if(r.bottom < -60 || r.top > vh + 60) continue;
+      const p = (r.top + r.height/2 - vh/2) / vh;
+      im.style.transform = 'translate3d(0,' + (p * -16).toFixed(2) + 'px,0) scale(1.06)';
+    }
+  }
+  const pr = document.getElementById('prog');
+  if(pr){
+    const max = Math.max(1, document.body.scrollHeight - vh);
+    pr.style.transform = 'scaleX(' + Math.min(1, y / max).toFixed(3) + ')';
+  }
+  _tick = false;
+}
+addEventListener('scroll', ()=>{ if(!_tick){ _tick = true; requestAnimationFrame(_frame); } }, {passive:true});
+addEventListener('resize', ()=>{ if(!_tick){ _tick = true; requestAnimationFrame(_frame); } }, {passive:true});
+_frame();
+
 paint();
 </script>
 </body>
