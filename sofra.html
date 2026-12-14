@@ -145,6 +145,8 @@ section.cat{padding-top:20px;scroll-margin-top:64px}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 
 /* ---- motion ---- */
+.cart small b,.bar small b,.cartbar span b{display:inline;font-family:inherit;font-size:inherit;line-height:inherit}
+
 .rv{opacity:0;transform:translate3d(0,20px,0);transition:opacity .5s cubic-bezier(.2,.8,.2,1),transform .6s cubic-bezier(.2,.8,.2,1);will-change:opacity,transform}
 .rv.in{opacity:1;transform:none;will-change:auto}
 @keyframes popk{0%{transform:scale(1)}42%{transform:scale(1.17)}100%{transform:scale(1)}}
@@ -157,8 +159,24 @@ section.cat{padding-top:20px;scroll-margin-top:64px}
   .pop,.bump{animation:none!important}
 }
 </style>
+<style id="demo-guard">
+.demo-top{position:sticky;top:0;z-index:45;background:#fff3c4;color:#6b4a00;border-bottom:1px solid #e8c95a;text-align:center;font:700 12.5px/1.4 system-ui,sans-serif;padding:7px 10px}
+.demo-note{background:#fff3c4;color:#6b4a00;border:1px dashed #d9b43f;border-radius:10px;text-align:center;font:700 12.5px/1.4 system-ui,sans-serif;padding:7px 10px;margin:0 0 8px}
+.dg-back{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:200;display:none;align-items:flex-end;justify-content:center}
+.dg-back.show{display:flex}
+.dg-sheet{background:#fff;color:#222;width:100%;max-width:520px;border-radius:20px 20px 0 0;padding:16px 16px 20px;max-height:88vh;overflow:auto;direction:rtl;font-family:inherit;transform:translateY(40px);opacity:0;transition:transform .35s cubic-bezier(.16,1.05,.3,1),opacity .25s}
+.dg-back.show .dg-sheet{transform:none;opacity:1}
+.dg-sheet h3{margin:0 0 8px;font-size:17px}
+.dg-msg{background:#f5f5f5;border-radius:12px;padding:12px;white-space:pre-wrap;font:14px/1.7 inherit;direction:rtl;text-align:right;max-height:34vh;overflow:auto;margin:8px 0 12px}
+.dg-btn{display:block;width:100%;border:0;border-radius:14px;padding:14px;font:800 15px inherit;cursor:pointer;margin-top:8px;transition:transform .12s}
+.dg-btn:active{transform:scale(.97)}
+.dg-copy{background:#1f8a4c;color:#fff}
+.dg-wa{background:#fff;color:#1f8a4c;border:2px solid #1f8a4c}
+.dg-x{background:transparent;color:#777;font-weight:600}
+</style>
 </head>
 <body>
+<div class="demo-top">نسخة تجريبية - الطلب مش هيتنفذ</div>
 <div class="wrap">
   <header class="top">
     <div class="brand">
@@ -195,7 +213,7 @@ section.cat{padding-top:20px;scroll-margin-top:64px}
     <div class="field"><label for="nt">ملاحظات للمطبخ</label><textarea id="nt" placeholder="مثال: الملوخية من غير شطة"></textarea></div>
     <div class="totals"><span>الإجمالي</span><span class="big" id="sheetTotal">٠ ج.م</span></div>
   </div>
-  <footer><button class="send" id="send">إرسال الطلب على واتساب</button></footer>
+  <footer><div class="demo-note">نسخة تجريبية - الطلب مش هيتنفذ</div><button class="send" id="send">إرسال الطلب على واتساب</button></footer>
 </div>
 <div class="toast" id="toast">تمت الإضافة</div>
 
@@ -405,10 +423,26 @@ document.getElementById('send').onclick = () => {
   if (name)  msg += 'الاسم: ' + name + '\n';
   if (place) msg += 'الترابيزة / العنوان: ' + place + '\n';
   if (note)  msg += 'ملاحظات: ' + note + '\n';
-  window.open('https://wa.me/' + WA + '?text=' + encodeURIComponent(msg), '_blank');
+  demoConfirm(msg,'https://wa.me/'+WA+'?text='+encodeURIComponent(msg));
 };
 
 paint();
+</script>
+<div class="dg-back" id="dgBack"><div class="dg-sheet" role="dialog" aria-modal="true"><div class="demo-note">نسخة تجريبية - الطلب مش هيتنفذ</div><h3>راجع الطلب قبل الإرسال</h3><div class="dg-msg" id="dgMsg"></div><button class="dg-btn dg-copy" id="dgCopy">انسخ الطلب</button><button class="dg-btn dg-wa" id="dgWa">ابعت على واتساب</button><button class="dg-btn dg-x" id="dgX">إلغاء</button></div></div>
+<script>
+(function(){
+var back=document.getElementById('dgBack'),box=document.getElementById('dgMsg'),cur={msg:'',url:''};
+window.demoConfirm=function(msg,url){cur.msg=msg;cur.url=url;box.textContent=msg;document.getElementById('dgCopy').textContent='انسخ الطلب';back.classList.add('show');};
+function hide(){back.classList.remove('show');}
+document.getElementById('dgX').onclick=hide;
+back.addEventListener('click',function(e){if(e.target===back)hide();});
+document.getElementById('dgWa').onclick=function(){window.open(cur.url,'_blank');hide();};
+document.getElementById('dgCopy').onclick=function(){
+  var b=this,done=function(){b.textContent='اتنسخ ✓';};
+  function fb(){var t=document.createElement('textarea');t.value=cur.msg;t.style.cssText='position:fixed;opacity:0';document.body.appendChild(t);t.select();try{document.execCommand('copy');}catch(e){}document.body.removeChild(t);done();}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(cur.msg).then(done,fb);}else fb();
+};
+})();
 </script>
 </body>
   </html>
