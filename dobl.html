@@ -70,8 +70,9 @@ h2.sec em{font-style:normal;font-family:var(--body);font-size:11px;color:var(--m
 .card .q.on{display:block}
 
 /* bottom bar */
-.bar{position:fixed;left:10px;right:10px;bottom:10px;z-index:45;max-width:520px;margin:0 auto;background:var(--yellow);color:#191300;border-radius:15px;padding:12px 14px;display:none;align-items:center;gap:10px;box-shadow:0 12px 30px rgba(255,210,63,.28)}
-.bar.show{display:flex}
+.bar{position:fixed;left:10px;right:10px;bottom:10px;z-index:45;max-width:520px;margin:0 auto;background:var(--yellow);color:#191300;border-radius:15px;padding:12px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 12px 30px rgba(255,210,63,.28);
+  opacity:0;transform:translate3d(0,130%,0);pointer-events:none;transition:transform .45s cubic-bezier(.2,.9,.2,1),opacity .3s ease}
+.bar.show{opacity:1;transform:none;pointer-events:auto}
 .bar .t{flex:1}
 .bar b{font-family:var(--display);font-size:14px;display:block;line-height:1.2}
 .bar small{font-size:11px;color:#5c4d00}
@@ -110,6 +111,28 @@ h2.sec em{font-style:normal;font-family:var(--body);font-size:11px;color:var(--m
 .empty{text-align:center;color:var(--muted);font-size:13px;padding:30px 0}
 .toast{position:fixed;bottom:96px;left:50%;transform:translate(-50%,18px);background:#f6f6f7;color:#0f0f10;padding:9px 16px;border-radius:99px;font-size:12.5px;font-weight:800;opacity:0;transition:.2s;z-index:90;pointer-events:none;white-space:nowrap}
 .toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ---- motion ---- */
+.rv{opacity:0;transform:translate3d(0,20px,0);transition:opacity .5s cubic-bezier(.2,.8,.2,1),transform .6s cubic-bezier(.2,.8,.2,1);will-change:opacity,transform}
+.rv.in{opacity:1;transform:none;will-change:auto}
+@keyframes popk{0%{transform:scale(1)}42%{transform:scale(1.17)}100%{transform:scale(1)}}
+.pop{animation:popk .4s cubic-bezier(.2,1.4,.4,1)}
+@keyframes bumpk{0%{transform:scale(1)}38%{transform:scale(1.4)}100%{transform:scale(1)}}
+.bump{animation:bumpk .42s cubic-bezier(.2,1.4,.4,1)}
+.fly1{position:fixed;z-index:99;pointer-events:none;font:800 12px/1 system-ui,sans-serif;padding:4px 9px;border-radius:99px;transform:translate(-50%,-50%);transition:transform .7s cubic-bezier(.2,.8,.2,1),opacity .7s ease;will-change:transform,opacity}
+@media (prefers-reduced-motion: reduce){
+  .rv{opacity:1!important;transform:none!important;transition:none!important}
+  .pop,.bump{animation:none!important}
+}
+
+/* cart page motion */
+.page.show .line{animation:lineIn .38s both}
+.page.show .line:nth-child(2){animation-delay:.05s}
+.page.show .line:nth-child(3){animation-delay:.1s}
+.page.show .line:nth-child(4){animation-delay:.15s}
+.page.show .block{animation:lineIn .4s both;animation-delay:.12s}
+@keyframes lineIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){.page.show .line,.page.show .block{animation:none}}
 </style>
 </head>
 <body>
@@ -135,7 +158,7 @@ h2.sec em{font-style:normal;font-family:var(--body);font-size:11px;color:var(--m
   <p style="text-align:center;font-size:11px;color:#5c5c66;margin:22px 0 8px">منيو تفاعلي ديمو — Codely</p>
 </main>
 
-<div class="bar" id="bar"><div class="t"><b id="barC">0 صنف</b><small id="barT">الإجمالي 0 ج.م</small></div><button class="go" id="barGo">كمّل الطلب</button></div>
+<div class="bar" id="bar"><div class="t"><b id="barC">0 صنف</b><small id="barT">الإجمالي <b id="dbNum">0</b> ج.م</small></div><button class="go" id="barGo">كمّل الطلب</button></div>
 
 <div class="page" id="page">
   <header><div class="wrap"><div class="phead"><button class="back" id="closePage">←</button><h2>طلبك</h2></div></div></header>
@@ -145,6 +168,46 @@ h2.sec em{font-style:normal;font-family:var(--body);font-size:11px;color:var(--m
 <div class="toast" id="toast"></div>
 
 <script>
+
+/* ---- motion layer ---- */
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const _io = ('IntersectionObserver' in window) ? new IntersectionObserver(es=>{
+  for (const e of es) if (e.isIntersecting) { e.target.classList.add('in'); _io.unobserve(e.target); }
+}, {rootMargin:'0px 0px -6% 0px', threshold:.05}) : null;
+function rev(nodes, step){
+  [...nodes].forEach((el,i)=>{
+    if(!el || !el.classList || el.dataset.rev) return;
+    el.dataset.rev='1'; el.classList.add('rv');
+    el.style.transitionDelay = (Math.min(i,6)*(step||55))+'ms';
+    _io ? _io.observe(el) : el.classList.add('in');
+  });
+}
+function num(el, to, suffix){
+  if(!el) return;
+  const from = Number(el.dataset.v || 0); el.dataset.v = to;
+  const fmt = v => Math.round(v).toLocaleString('en-US') + (suffix||'');
+  if(RM || from === to){ el.textContent = fmt(to); return; }
+  const t0 = performance.now(), dur = 430;
+  const tick = t => {
+    const k = Math.min(1,(t-t0)/dur), e = 1-Math.pow(1-k,3);
+    el.textContent = fmt(from+(to-from)*e);
+    if(k<1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+function fly(btn, color, label){
+  if(RM || !btn || !btn.getBoundingClientRect) return;
+  const r = btn.getBoundingClientRect();
+  if(!r.width) return;
+  const s = document.createElement('span');
+  s.className='fly1'; s.textContent = label || '+1';
+  s.style.left=(r.left+r.width/2)+'px'; s.style.top=(r.top+r.height/2)+'px';
+  s.style.background = color || '#111'; s.style.color='#fff';
+  document.body.appendChild(s);
+  requestAnimationFrame(()=>{ s.style.transform='translate(-50%,-88px) scale(1.25)'; s.style.opacity='0'; });
+  setTimeout(()=>s.remove(), 800);
+}
+function bump(el){ if(!el || RM) return; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
 const WA='201064177487', SHOP='دُبل', MEAL=35;
 const SECTIONS=[
   {id:'burger', name:'برجر', note:'لحمة بلدي مشوية على الفحم'},
@@ -200,12 +263,15 @@ SECTIONS.forEach(s=>{
       '<button class="add" data-add="'+it.id+'" aria-label="أضف '+it.name+'">+</button></div></div>';
     g.appendChild(c);
   });
+  rev(g.children, 55);
   sec.appendChild(g); menuEl.appendChild(sec);
 });
 menuEl.querySelectorAll('[data-meal]').forEach(b=>{
   b.onclick=()=>{const id=b.dataset.meal;mealState[id]=!mealState[id];b.classList.toggle('on',mealState[id]);
     b.textContent=mealState[id]?'وجبة ✓ (+'+MEAL+')':'حوّلها وجبة +'+MEAL;
-    document.querySelector('[data-pr="'+id+'"]').innerHTML=money(byId(id).price+(mealState[id]?MEAL:0))+(mealState[id]?'':'');
+    const _pr=document.querySelector('[data-pr="'+id+'"]');
+    _pr.innerHTML=money(byId(id).price+(mealState[id]?MEAL:0));
+    _pr.classList.remove('pop'); void _pr.offsetWidth; _pr.classList.add('pop');
   };
 });
 menuEl.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>addItem(b.dataset.add));
@@ -230,7 +296,7 @@ function paint(){
   document.getElementById('hbadge').classList.toggle('on',n>0);
   document.getElementById('hbadge').textContent=n;
   document.getElementById('barC').textContent=n+' صنف في السلة';
-  document.getElementById('barT').textContent='الإجمالي '+money(total());
+  num(document.getElementById('dbNum'), total());
   document.querySelectorAll('[data-q]').forEach(b=>{
     const q=cart.filter(l=>l.id===b.dataset.q).reduce((a,l)=>a+l.qty,0);
     b.textContent=q?'× '+q:''; b.classList.toggle('on',q>0);
@@ -258,8 +324,9 @@ function renderCart(){
     '<div class="fld" style="margin-bottom:0"><label>ملاحظات</label><textarea id="nt" placeholder="مثال: بدون مخلل، وصوص زيادة"></textarea></div></div>';
   html+='<div class="block"><div class="sum"><div><span>الإجمالي الفرعي</span><span>'+money(total())+'</span></div>'+
     (mode==='توصيل'?'<div><span>توصيل</span><span>15 ج.م</span></div>':'')+
-    '<div class="tot"><span>الإجمالي</span><span>'+money(total()+(mode==='توصيل'?15:0))+'</span></div></div></div>';
+    '<div class="tot"><span>الإجمالي</span><span id="dbTot">0</span></div></div></div>';
   pbody.innerHTML=html;
+  num(document.getElementById('dbTot'), total()+(mode==='توصيل'?15:0), ' ج.م');
   pbody.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>setQty(b.dataset.m,(cart.find(l=>l.key===b.dataset.m)||{}).qty-1));
   pbody.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>setQty(b.dataset.p,(cart.find(l=>l.key===b.dataset.p)||{}).qty+1));
   pbody.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{heat=b.dataset.h;save();renderCart();});
@@ -291,4 +358,4 @@ document.getElementById('send').onclick=()=>{
 paint();
 </script>
 </body>
-</html>
+     </html>
