@@ -77,7 +77,7 @@ h2.sec em{font-style:normal;font-weight:400;font-size:11.5px;color:var(--muted)}
 .sheet{
   position:fixed;left:0;right:0;bottom:0;z-index:60;max-width:540px;margin:0 auto;background:#1a1512;
   border-radius:26px 26px 0 0;border-top:1px solid #3a2f26;transform:translateY(103%);
-  transition:transform .3s cubic-bezier(.2,.8,.2,1);max-height:93vh;display:flex;flex-direction:column
+  transition:transform .45s cubic-bezier(.16,1.05,.3,1);max-height:93vh;display:flex;flex-direction:column
 }
 .sheet.show{transform:translateY(0)}
 .sheet .grab{width:38px;height:4px;border-radius:99px;background:#3d332b;margin:10px auto 2px}
@@ -110,6 +110,19 @@ h2.sec em{font-style:normal;font-weight:400;font-size:11.5px;color:var(--muted)}
 .empty{text-align:center;color:var(--muted);font-size:13px;padding:24px 0}
 .toast{position:fixed;bottom:90px;left:50%;transform:translate(-50%,18px);background:#f4ece2;color:#14100e;padding:9px 16px;border-radius:999px;font-size:12.5px;font-weight:700;opacity:0;transition:.2s;z-index:80;pointer-events:none;white-space:nowrap}
 .toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ---- motion ---- */
+.rv{opacity:0;transform:translate3d(0,20px,0);transition:opacity .5s cubic-bezier(.2,.8,.2,1),transform .6s cubic-bezier(.2,.8,.2,1);will-change:opacity,transform}
+.rv.in{opacity:1;transform:none;will-change:auto}
+@keyframes popk{0%{transform:scale(1)}42%{transform:scale(1.17)}100%{transform:scale(1)}}
+.pop{animation:popk .4s cubic-bezier(.2,1.4,.4,1)}
+@keyframes bumpk{0%{transform:scale(1)}38%{transform:scale(1.4)}100%{transform:scale(1)}}
+.bump{animation:bumpk .42s cubic-bezier(.2,1.4,.4,1)}
+.fly1{position:fixed;z-index:99;pointer-events:none;font:800 12px/1 system-ui,sans-serif;padding:4px 9px;border-radius:99px;transform:translate(-50%,-50%);transition:transform .7s cubic-bezier(.2,.8,.2,1),opacity .7s ease;will-change:transform,opacity}
+@media (prefers-reduced-motion: reduce){
+  .rv{opacity:1!important;transform:none!important;transition:none!important}
+  .pop,.bump{animation:none!important}
+}
 </style>
 </head>
 <body>
@@ -143,6 +156,46 @@ h2.sec em{font-style:normal;font-weight:400;font-size:11.5px;color:var(--muted)}
 <div class="toast" id="toast"></div>
 
 <script>
+
+/* ---- motion layer ---- */
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const _io = ('IntersectionObserver' in window) ? new IntersectionObserver(es=>{
+  for (const e of es) if (e.isIntersecting) { e.target.classList.add('in'); _io.unobserve(e.target); }
+}, {rootMargin:'0px 0px -6% 0px', threshold:.05}) : null;
+function rev(nodes, step){
+  [...nodes].forEach((el,i)=>{
+    if(!el || !el.classList || el.dataset.rev) return;
+    el.dataset.rev='1'; el.classList.add('rv');
+    el.style.transitionDelay = (Math.min(i,6)*(step||55))+'ms';
+    _io ? _io.observe(el) : el.classList.add('in');
+  });
+}
+function num(el, to, suffix){
+  if(!el) return;
+  const from = Number(el.dataset.v || 0); el.dataset.v = to;
+  const fmt = v => Math.round(v).toLocaleString('en-US') + (suffix||'');
+  if(RM || from === to){ el.textContent = fmt(to); return; }
+  const t0 = performance.now(), dur = 430;
+  const tick = t => {
+    const k = Math.min(1,(t-t0)/dur), e = 1-Math.pow(1-k,3);
+    el.textContent = fmt(from+(to-from)*e);
+    if(k<1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+function fly(btn, color, label){
+  if(RM || !btn || !btn.getBoundingClientRect) return;
+  const r = btn.getBoundingClientRect();
+  if(!r.width) return;
+  const s = document.createElement('span');
+  s.className='fly1'; s.textContent = label || '+1';
+  s.style.left=(r.left+r.width/2)+'px'; s.style.top=(r.top+r.height/2)+'px';
+  s.style.background = color || '#111'; s.style.color='#fff';
+  document.body.appendChild(s);
+  requestAnimationFrame(()=>{ s.style.transform='translate(-50%,-88px) scale(1.25)'; s.style.opacity='0'; });
+  setTimeout(()=>s.remove(), 800);
+}
+function bump(el){ if(!el || RM) return; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
 const WA='201064177487', SHOP='مِزاج';
 const CATS=[
   {id:'hot',  name:'قهوة ساخنة', note:'بن إثيوبي محمّص وسط'},
@@ -194,7 +247,7 @@ CATS.forEach(c=>{
     list.forEach(it=>{
       const r=document.createElement('div'); r.className='row';
       r.innerHTML='<div class="t"><h3>'+it.name+'</h3><p>'+it.desc+'</p></div><div class="pr">'+money(it.price)+'</div><button class="add">+</button>';
-      r.querySelector('.add').onclick=()=>quickAdd(it.id);
+      r.querySelector('.add').onclick=(e)=>{quickAdd(it.id);fly(e.currentTarget,'#c98f4e');};
       rows.appendChild(r);
     });
     sec.appendChild(rows);
@@ -211,6 +264,7 @@ CATS.forEach(c=>{
     });
     sec.appendChild(g);
   }
+  rev(sec.children, 45);
   menuEl.appendChild(sec);
 });
 
@@ -243,8 +297,9 @@ function renderOptions(){
       b.onclick=()=>{pending[seg.dataset.k]=b.dataset.v; renderOptions();};
     });
   });
-  document.getElementById('confirmOpt').onclick=()=>{
+  document.getElementById('confirmOpt').onclick=(e)=>{
     addLine(pending.id,{size:pending.size,sugar:pending.sugar,milk:pending.milk});
+    fly(e.currentTarget,'#c98f4e');
     closeSheet(); toastMsg('تمت إضافة '+byId(pending.id).name);
   };
 }
@@ -280,7 +335,7 @@ function renderCart(){
   }).join('');
   html+='<div class="field" style="margin-top:16px"><label>اسمك</label><input id="nm" placeholder="مثال: مريم"></div>';
   html+='<div class="field"><label>ترابيزة / تيك أواي</label><input id="tb" placeholder="ترابيزة ٧ أو استلام من الفرع"></div>';
-  html+='<div class="tot"><span>الإجمالي</span><b>'+money(total())+'</b></div>';
+  html+='<div class="tot"><span>الإجمالي</span><b id="mzTot">0</b></div>';
   cartBody.innerHTML=html;
   cartBody.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>setQty(b.dataset.m,(cart.find(l=>l.key===b.dataset.m)||{}).qty-1));
   cartBody.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>setQty(b.dataset.p,(cart.find(l=>l.key===b.dataset.p)||{}).qty+1));
@@ -290,13 +345,15 @@ function paint(){
   const n=count();
   document.getElementById('fab').classList.toggle('show',n>0);
   document.getElementById('fabBadge').textContent=n;
+  if(n>0) bump(document.getElementById('fab'));
+  const _mt=document.getElementById('mzTot'); if(_mt) num(_mt, total(), ' ج.م');
   const btn=document.getElementById('send');
   btn.disabled=n===0;
   btn.textContent=n?('إرسال الطلب على واتساب · '+money(total())):'السلة فاضية';
 }
 function openSheet(){sheet.classList.add('show');backdrop.classList.add('show');}
 function closeSheet(){sheet.classList.remove('show');backdrop.classList.remove('show');}
-document.getElementById('fab').onclick=()=>{pending=null;renderCart();openSheet();};
+document.getElementById('fab').onclick=()=>{pending=null;renderCart();num(document.getElementById('mzTot'), total(), ' ج.م');openSheet();};
 document.getElementById('closeSheet').onclick=closeSheet;
 backdrop.onclick=closeSheet;
 let tt;
