@@ -144,7 +144,7 @@ section{padding-top:14px}
   <div class="grab"></div>
   <header><h2 id="sheetTitle">سلة الطلب</h2><button class="x" id="closeSheet">✕</button></header>
   <div class="scroll" id="sheetBody"></div>
-  <footer><button class="send" id="send">إرسال الطلب على واتساب</button></footer>
+  <footer id="sfoot"><button class="send" id="send">إرسال الطلب على واتساب</button></footer>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -211,6 +211,7 @@ let current=null;
 function openItem(id){
   const it=byId(id);
   current={id,size:OPTS.size[0].k,sugar:OPTS.sugar[0].k,ice:OPTS.ice[0].k,qty:1};
+  document.getElementById('sfoot').style.display='none';
   renderItem(); openSheet();
   document.getElementById('sheetTitle').textContent='اختياراتك';
 }
@@ -245,6 +246,7 @@ backdrop.onclick=closeSheet;
 /* cart view */
 function renderCartView(){
   current=null;
+  document.getElementById('sfoot').style.display='';
   document.getElementById('sheetTitle').textContent='سلة الطلب';
   if(!cart.length){sheetBody.innerHTML='<p class="empty">السلة فاضية — اختار حاجة تشربها</p>';return;}
   let html=cart.map(l=>{
@@ -295,4 +297,4 @@ document.getElementById('send').onclick=()=>{
 paint();
 </script>
 </body>
-</html>
+  </html>
