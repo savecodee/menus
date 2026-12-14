@@ -137,7 +137,7 @@ h2.sec em{font-style:normal;font-weight:400;font-size:11.5px;color:var(--muted)}
   <div class="grab"></div>
   <header><h2>سلة الطلب</h2><button class="x" id="closeSheet">✕</button></header>
   <div class="scroll" id="cartBody"></div>
-  <footer><button class="send" id="send">إرسال الطلب على واتساب</button></footer>
+  <footer id="sfoot"><button class="send" id="send">إرسال الطلب على واتساب</button></footer>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -220,6 +220,7 @@ let pending=null;
 function openOptions(id){
   const it=byId(id);
   pending={id,size:'وسط',sugar:'سادة',milk:'لبن عادي'};
+  document.getElementById('sfoot').style.display='none';
   renderOptions();
   openSheet();
 }
@@ -268,6 +269,7 @@ function setQty(key,q){const i=cart.findIndex(l=>l.key===key); if(i<0)return; if
 /* cart view */
 function renderCart(){
   pending=null;
+  document.getElementById('sfoot').style.display='';
   if(!cart.length){cartBody.innerHTML='<p class="empty">السلة فاضية — اختار حاجة من المنيو</p>'; return;}
   let html=cart.map(l=>{
     const it=byId(l.id);
@@ -317,4 +319,4 @@ document.getElementById('send').onclick=()=>{
 paint();
 </script>
 </body>
-</html>
+  </html>
