@@ -136,8 +136,24 @@ h2.sec em{font-style:normal;font-family:var(--body);font-size:11px;color:var(--m
 @keyframes lineIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion: reduce){.page.show .line,.page.show .block{animation:none}}
 </style>
+<style id="demo-guard">
+.demo-top{position:sticky;top:0;z-index:45;background:#fff3c4;color:#6b4a00;border-bottom:1px solid #e8c95a;text-align:center;font:700 12.5px/1.4 system-ui,sans-serif;padding:7px 10px}
+.demo-note{background:#fff3c4;color:#6b4a00;border:1px dashed #d9b43f;border-radius:10px;text-align:center;font:700 12.5px/1.4 system-ui,sans-serif;padding:7px 10px;margin:0 0 8px}
+.dg-back{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:200;display:none;align-items:flex-end;justify-content:center}
+.dg-back.show{display:flex}
+.dg-sheet{background:#fff;color:#222;width:100%;max-width:520px;border-radius:20px 20px 0 0;padding:16px 16px 20px;max-height:88vh;overflow:auto;direction:rtl;font-family:inherit;transform:translateY(40px);opacity:0;transition:transform .35s cubic-bezier(.16,1.05,.3,1),opacity .25s}
+.dg-back.show .dg-sheet{transform:none;opacity:1}
+.dg-sheet h3{margin:0 0 8px;font-size:17px}
+.dg-msg{background:#f5f5f5;border-radius:12px;padding:12px;white-space:pre-wrap;font:14px/1.7 inherit;direction:rtl;text-align:right;max-height:34vh;overflow:auto;margin:8px 0 12px}
+.dg-btn{display:block;width:100%;border:0;border-radius:14px;padding:14px;font:800 15px inherit;cursor:pointer;margin-top:8px;transition:transform .12s}
+.dg-btn:active{transform:scale(.97)}
+.dg-copy{background:#1f8a4c;color:#fff}
+.dg-wa{background:#fff;color:#1f8a4c;border:2px solid #1f8a4c}
+.dg-x{background:transparent;color:#777;font-weight:600}
+</style>
 </head>
 <body>
+<div class="demo-top">نسخة تجريبية - الطلب مش هيتنفذ</div>
 <header>
   <div class="wrap">
     <div class="hrow">
@@ -165,7 +181,7 @@ h2.sec em{font-style:normal;font-family:var(--body);font-size:11px;color:var(--m
 <div class="page" id="page">
   <header><div class="wrap"><div class="phead"><button class="back" id="closePage">←</button><h2>طلبك</h2></div></div></header>
   <div class="pbody" id="pbody"></div>
-  <div class="pfoot"><button class="send" id="send">أكد الطلب على واتساب</button></div>
+  <div class="pfoot"><div class="demo-note">نسخة تجريبية - الطلب مش هيتنفذ</div><button class="send" id="send">أكد الطلب على واتساب</button></div>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -355,9 +371,25 @@ document.getElementById('send').onclick=()=>{
   if(g('nm').trim())msg+='الاسم: '+g('nm').trim()+'\n';
   if(g('ad').trim())msg+=(mode==='توصيل'?'العنوان: ':'وقت الاستلام: ')+g('ad').trim()+'\n';
   if(g('nt').trim())msg+='ملاحظات: '+g('nt').trim()+'\n';
-  window.open('https://wa.me/'+WA+'?text='+encodeURIComponent(msg),'_blank');
+  demoConfirm(msg,'https://wa.me/'+WA+'?text='+encodeURIComponent(msg));
 };
 paint();
+</script>
+<div class="dg-back" id="dgBack"><div class="dg-sheet" role="dialog" aria-modal="true"><div class="demo-note">نسخة تجريبية - الطلب مش هيتنفذ</div><h3>راجع الطلب قبل الإرسال</h3><div class="dg-msg" id="dgMsg"></div><button class="dg-btn dg-copy" id="dgCopy">انسخ الطلب</button><button class="dg-btn dg-wa" id="dgWa">ابعت على واتساب</button><button class="dg-btn dg-x" id="dgX">إلغاء</button></div></div>
+<script>
+(function(){
+var back=document.getElementById('dgBack'),box=document.getElementById('dgMsg'),cur={msg:'',url:''};
+window.demoConfirm=function(msg,url){cur.msg=msg;cur.url=url;box.textContent=msg;document.getElementById('dgCopy').textContent='انسخ الطلب';back.classList.add('show');};
+function hide(){back.classList.remove('show');}
+document.getElementById('dgX').onclick=hide;
+back.addEventListener('click',function(e){if(e.target===back)hide();});
+document.getElementById('dgWa').onclick=function(){window.open(cur.url,'_blank');hide();};
+document.getElementById('dgCopy').onclick=function(){
+  var b=this,done=function(){b.textContent='اتنسخ ✓';};
+  function fb(){var t=document.createElement('textarea');t.value=cur.msg;t.style.cssText='position:fixed;opacity:0';document.body.appendChild(t);t.select();try{document.execCommand('copy');}catch(e){}document.body.removeChild(t);done();}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(cur.msg).then(done,fb);}else fb();
+};
+})();
 </script>
 </body>
   </html>
